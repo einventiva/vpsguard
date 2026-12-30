@@ -1,11 +1,13 @@
 const notifier = require('node-notifier');
 const { parseCpuPercent } = require('./metrics');
+const { REBOOT_ALERT_DAYS } = require('../config');
 
 const INODE_THRESHOLD = 90;
+const DAY_MS = 86400000;
 
 // Pure evaluation: which thresholds does this sample breach right now?
 // Lifecycle (open/resolve with hysteresis) lives in alertEngine.js.
-function evaluateBreaches(serverDisplayName, data, thresholds) {
+function evaluateBreaches(serverDisplayName, data, thresholds, { now = Date.now(), rebootDays = REBOOT_ALERT_DAYS } = {}) {
   if (!data || data.status === 'error') {
     return [{
       type: 'offline',
@@ -77,6 +79,20 @@ function evaluateBreaches(serverDisplayName, data, thresholds) {
       value: parsed.failedUnits.length,
       threshold: null,
     });
+  }
+
+  // Pending reboot — installed kernel/libc patches are not in use until then
+  if (rebootDays > 0 && parsed.rebootRequired && parsed.rebootRequiredSince) {
+    const days = Math.floor((now - parsed.rebootRequiredSince) / DAY_MS);
+    if (days >= rebootDays) {
+      breaches.push({
+        type: 'reboot',
+        severity: 'warning',
+        message: `${serverDisplayName}: reboot pending for ${days} day(s)`,
+        value: days,
+        threshold: rebootDays,
+      });
+    }
   }
 
   return breaches;

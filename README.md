@@ -33,7 +33,7 @@ Monitor your VPS fleet from a single dashboard: live CPU, memory, disk metrics, 
 - **PostgreSQL Monitoring** — Auto-discovers Postgres containers: databases with size and connections, cache hit ratio, active queries, locks, replication — plus a 5-min sampler that powers per-container **trend charts** (connections vs `max_connections`, size growth), a `pg-connections` saturation alert, and a `pg-replication` alert when a standby's lag exceeds `PG_REPL_LAG_ALERT_MB`. Works with replicas too: the connecting role is resolved by probing candidates (`POSTGRES_USER` → `postgres` → name-derived), with a `PG_USER_OVERRIDES` escape hatch
 - **Cron Execution Watch** — Reads real CRON executions from syslog: each job shows its last run and an OVERDUE badge when it stops running (2× its expected interval), with an hourly alert — so a silently failing backup is caught before you need it
 - **Container Health** — Restart counts and OOM-kill flags per container, plus an hourly `flapping` alert when restart counts grow between passes: a crash-looping container can no longer hide behind "Up 2 minutes"
-- **System Signals** — Failure modes CPU/mem/disk can't see: inode exhaustion (`inodes` alert at 90% — a disk can fill on inodes with free space left), failed systemd units (`systemd` alert with unit names), swap pressure, and pending-reboot flags, surfaced as attention chips on each server card
+- **System Signals** — Failure modes CPU/mem/disk can't see: inode exhaustion (`inodes` alert at 90% — a disk can fill on inodes with free space left), failed systemd units (`systemd` alert with unit names), pending reboots (`reboot` alert after 3 days), and swap pressure, surfaced as attention chips on each server card
 - **SSL Certificate Watch** — Hourly certbot check with an `ssl` alert when any certificate expires within 14 days (critical ≤ 7): a silently failing renewal is caught before the browser error
 - **macOS Widget** — (Experimental) Übersicht desktop widget for at-a-glance monitoring (reads the API token from `~/.config/vpsguard/token`)
 
@@ -180,6 +180,7 @@ ALERT_SAMPLES_TO_OPEN=2
 ALERT_SAMPLES_TO_RESOLVE=4
 DISK_ETA_ALERT_DAYS=14
 SSL_ALERT_DAYS=14
+REBOOT_ALERT_DAYS=3
 PG_CONN_ALERT_PCT=80
 PG_REPL_LAG_ALERT_MB=100
 # Optional: POST { event, alert, sentAt } on every alert transition
@@ -378,7 +379,7 @@ MIT
 - **Monitoreo PostgreSQL** — Descubre containers de Postgres automáticamente: bases con tamaño y conexiones, cache hit ratio, queries activas, locks, replicación — más un muestreador cada 5 min que alimenta **gráficas de tendencia** por container (conexiones vs `max_connections`, crecimiento de tamaño), una alerta `pg-connections` por saturación y una alerta `pg-replication` cuando el lag de un standby supera `PG_REPL_LAG_ALERT_MB`. Funciona también con réplicas: el rol de conexión se resuelve probando candidatos (`POSTGRES_USER` → `postgres` → derivados del nombre), con `PG_USER_OVERRIDES` como escape
 - **Vigilancia de Ejecución de Crons** — Lee las ejecuciones reales de CRON desde syslog: cada job muestra su última corrida y un badge OVERDUE cuando deja de correr (2× su intervalo esperado), con alerta horaria — un backup que falla en silencio se detecta antes de necesitarlo
 - **Salud de Containers** — Conteo de reinicios y flag de OOM-kill por container, más una alerta `flapping` horaria cuando los reinicios crecen entre pasadas: un container en crash-loop ya no se esconde tras "Up 2 minutes"
-- **Señales de Sistema** — Modos de fallo que CPU/mem/disco no ven: agotamiento de inodos (alerta `inodes` al 90% — un disco puede llenarse de inodos con espacio libre), unidades systemd fallidas (alerta `systemd` con los nombres), presión de swap y reinicio pendiente, mostrados como chips de atención en cada tarjeta
+- **Señales de Sistema** — Modos de fallo que CPU/mem/disco no ven: agotamiento de inodos (alerta `inodes` al 90% — un disco puede llenarse de inodos con espacio libre), unidades systemd fallidas (alerta `systemd` con los nombres), reinicio pendiente (alerta `reboot` a los 3 días) y presión de swap, mostrados como chips de atención en cada tarjeta
 - **Vigilancia de Certificados SSL** — Chequeo horario vía certbot con alerta `ssl` cuando algún certificado expira en menos de 14 días (critical ≤ 7): una renovación que falla en silencio se detecta antes del error en el navegador
 - **Widget macOS** — (Experimental) Widget para Übersicht para monitoreo de un vistazo (lee el token desde `~/.config/vpsguard/token`)
 
@@ -525,6 +526,7 @@ ALERT_SAMPLES_TO_OPEN=2
 ALERT_SAMPLES_TO_RESOLVE=4
 DISK_ETA_ALERT_DAYS=14
 SSL_ALERT_DAYS=14
+REBOOT_ALERT_DAYS=3
 PG_CONN_ALERT_PCT=80
 PG_REPL_LAG_ALERT_MB=100
 # Opcional: POST { event, alert, sentAt } en cada transición de alerta

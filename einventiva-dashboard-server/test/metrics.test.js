@@ -1,6 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { parseCpuPercent, parseSystemMetrics, parseDockerPsOutput, parseLogs } = require('../services/metrics');
+const { METRICS_COMMAND, parseCpuPercent, parseSystemMetrics, parseDockerPsOutput, parseLogs } = require('../services/metrics');
 
 describe('parseCpuPercent', () => {
   it('parses idle percent from top output', () => {
@@ -47,6 +47,21 @@ describe('parseSystemMetrics', () => {
     const m = parseSystemMetrics(output);
     assert.equal(m.memory.swapTotal, 2047);
     assert.equal(m.memory.swapUsed, 512);
+  });
+
+  it('sends nothing the local shell would expand before ssh', () => {
+    assert.doesNotMatch(METRICS_COMMAND, /[$`]/);
+  });
+
+  it('dates a pending reboot by birth, then mtime, and tolerates neither', () => {
+    const parse = (reboot) => parseSystemMetrics(makeSections({ reboot }));
+    assert.equal(parse('yes\n1798092906 1798181963').rebootRequiredSince, 1798092906000);
+    assert.equal(parse('yes 0 1798181963').rebootRequiredSince, 1798181963000);
+    assert.equal(parse('yes - 1798181963').rebootRequiredSince, 1798181963000);
+    const undated = parse('yes');
+    assert.equal(undated.rebootRequired, true);
+    assert.equal(undated.rebootRequiredSince, null);
+    assert.equal(parse('no').rebootRequired, false);
   });
 
   it('parses inodes, reboot-required, and failed units', () => {

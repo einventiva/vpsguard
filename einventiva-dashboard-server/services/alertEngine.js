@@ -1,6 +1,13 @@
 const { evaluateBreaches } = require('./alerts');
 
-const ALERT_TYPES = ['offline', 'cpu', 'memory', 'disk', 'inodes', 'systemd'];
+const ALERT_TYPES = ['offline', 'cpu', 'memory', 'disk', 'inodes', 'systemd', 'reboot'];
+
+// Without a dated answer from the server (offline, truncated output) we
+// can't tell whether it rebooted
+function rebootStateUnknown(data) {
+  const m = data?.metrics || {};
+  return m.rebootRequired === undefined || (m.rebootRequired && !m.rebootRequiredSince);
+}
 
 // Alert lifecycle with hysteresis. `store` is the persistence layer
 // (db.js in production, a fake in tests) providing: getOpenAlert,
@@ -16,6 +23,8 @@ const ALERT_TYPES = ['offline', 'cpu', 'memory', 'disk', 'inodes', 'systemd'];
 //   so a metric hovering around the threshold doesn't flap.
 // - 'offline' resolves on the first clean sample: a successful SSH
 //   round-trip is definitive.
+// - 'reboot' lasts days, so samples that can't tell are skipped: a network
+//   blip must not close it and notify again a minute later.
 function createAlertEngine({ store, thresholds, samplesToOpen = 2, samplesToResolve = 4 }) {
   const counters = new Map(); // `${server}:${type}` -> { breach, ok }
 
@@ -27,6 +36,7 @@ function createAlertEngine({ store, thresholds, samplesToOpen = 2, samplesToReso
     const events = { opened: [], resolved: [] };
 
     for (const type of ALERT_TYPES) {
+      if (type === 'reboot' && rebootStateUnknown(data)) continue;
       const key = `${serverKey}:${type}`;
       const counter = counters.get(key) || { breach: 0, ok: 0 };
       const breach = breaches.get(type);

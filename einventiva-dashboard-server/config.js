@@ -43,6 +43,11 @@ const ALERT_THRESHOLDS = {
 const ALERT_SAMPLES_TO_OPEN = parseInt(process.env.ALERT_SAMPLES_TO_OPEN || '2');
 const ALERT_SAMPLES_TO_RESOLVE = parseInt(process.env.ALERT_SAMPLES_TO_RESOLVE || '4');
 
+// Days a server may wait for a pending reboot before a 'reboot' alert
+// opens (0 turns the alert off)
+const rebootAlertDays = parseInt(process.env.REBOOT_ALERT_DAYS, 10);
+const REBOOT_ALERT_DAYS = Number.isNaN(rebootAlertDays) ? 3 : rebootAlertDays;
+
 // Optional: POST { event, alert, sentAt } here on open/resolve
 const ALERT_WEBHOOK_URL = process.env.ALERT_WEBHOOK_URL || '';
 
@@ -189,6 +194,7 @@ module.exports = {
   ALERT_THRESHOLDS,
   ALERT_SAMPLES_TO_OPEN,
   ALERT_SAMPLES_TO_RESOLVE,
+  REBOOT_ALERT_DAYS,
   ALERT_WEBHOOK_URL,
   METRICS_INTERVAL,
   STATUS_CACHE_TTL,

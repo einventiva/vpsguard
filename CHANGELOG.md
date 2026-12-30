@@ -10,6 +10,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## English
 
+### [Unreleased]
+
+#### Added
+- **`reboot` alert**: a warning opens when a server has been waiting for a reboot for `REBOOT_ALERT_DAYS` days (default 3, `0` turns it off) and resolves after the reboot. Until now the flag only showed as a chip on the server card. The wait counts from when the flag first appeared, so later package updates do not restart it, and samples from an unreachable server neither open nor close the alert
+
 ### [1.13.0] — 2026-11-11
 
 #### Added
@@ -192,6 +197,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ---
 
 ## Español
+
+### [Sin publicar]
+
+#### Agregado
+- **Alerta `reboot`**: se abre un warning cuando un servidor lleva `REBOOT_ALERT_DAYS` días esperando un reinicio (3 por defecto, `0` la apaga) y se resuelve al reiniciarlo. Hasta ahora solo se veía como chip en la tarjeta del servidor. La espera cuenta desde que apareció el aviso, así que las actualizaciones posteriores no la reinician, y las muestras de un servidor inalcanzable no abren ni cierran la alerta
 
 ### [1.13.0] — 2026-11-11
 

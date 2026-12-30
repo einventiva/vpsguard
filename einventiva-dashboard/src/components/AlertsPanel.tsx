@@ -55,6 +55,7 @@ const TYPE_LABELS: Record<Alert['type'], string> = {
   ai: 'AI',
   service: 'SERVICE',
   network: 'NETWORK',
+  reboot: 'REBOOT',
 }
 
 function AlertRow({ alert, serverName, onAck, suggestions, onOpenScript }: {
