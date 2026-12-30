@@ -46,6 +46,8 @@ export function useAlerts(): UseAlertsReturn {
       script: 'Scheduled script failing',
       ai: 'AI analysis findings',
       service: 'Service check failing',
+      network: 'Monitor off the private network',
+      reboot: 'Server reboot pending',
     }
 
     const onOpened = (alert: Alert) => {

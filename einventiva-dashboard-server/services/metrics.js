@@ -1,6 +1,8 @@
 const { log } = require('./logger');
 
-const METRICS_COMMAND = 'top -bn1 | head -5; echo "---SEPARATOR---"; free -m; echo "---SEPARATOR---"; df -h /; echo "---SEPARATOR---"; uptime; echo "---SEPARATOR---"; docker ps --format \'{{json .}}\'; echo "---SEPARATOR---"; ps aux --sort=-%cpu | head -16; echo "---SEPARATOR---"; docker stats --no-stream --format \'{{json .}}\' 2>/dev/null; echo "---SEPARATOR---"; nproc 2>/dev/null || grep -c ^processor /proc/cpuinfo 2>/dev/null || echo 0; echo "---SEPARATOR---"; df -i /; echo "---SEPARATOR---"; [ -f /var/run/reboot-required ] && echo yes || echo no; echo "---SEPARATOR---"; systemctl --failed --no-legend --plain 2>/dev/null | head -10';
+// executeSSHCommand wraps this in double quotes for the local shell, so a $
+// or a backtick here would expand on the monitor instead of the server
+const METRICS_COMMAND = 'top -bn1 | head -5; echo "---SEPARATOR---"; free -m; echo "---SEPARATOR---"; df -h /; echo "---SEPARATOR---"; uptime; echo "---SEPARATOR---"; docker ps --format \'{{json .}}\'; echo "---SEPARATOR---"; ps aux --sort=-%cpu | head -16; echo "---SEPARATOR---"; docker stats --no-stream --format \'{{json .}}\' 2>/dev/null; echo "---SEPARATOR---"; nproc 2>/dev/null || grep -c ^processor /proc/cpuinfo 2>/dev/null || echo 0; echo "---SEPARATOR---"; df -i /; echo "---SEPARATOR---"; if [ -f /var/run/reboot-required ]; then echo yes; stat -c \'%W %Y\' /var/run/reboot-required 2>/dev/null; else echo no; fi; echo "---SEPARATOR---"; systemctl --failed --no-legend --plain 2>/dev/null | head -10';
 
 function parseCpuPercent(cpuData) {
   if (!cpuData || !cpuData.raw) return 0;
@@ -156,10 +158,17 @@ function parseSystemMetrics(output) {
     metrics.inodes = { error: 'Failed to parse inode info' };
   }
 
-  // Reboot required (section 9)
+  // Reboot required (section 9) — "no", or "yes", <birth> and <mtime> in
+  // epoch seconds. Each new package rewrites the flag file and moves its mtime,
+  // so birth is the real start of the wait; stat prints 0 or - without it
   try {
     if (sections[9]) {
-      metrics.rebootRequired = sections[9].trim() === 'yes';
+      const [flag, birth, modified] = sections[9].trim().split(/\s+/);
+      if (flag === 'yes' || flag === 'no') {
+        metrics.rebootRequired = flag === 'yes';
+        const since = parseInt(birth) || parseInt(modified) || null;
+        metrics.rebootRequiredSince = metrics.rebootRequired && since ? since * 1000 : null;
+      }
     }
   } catch (e) {
     metrics.rebootRequired = false;

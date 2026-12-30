@@ -94,6 +94,54 @@ describe('evaluateBreaches', () => {
   });
 });
 
+describe('pending reboot', () => {
+  const NOW = Date.parse('2026-12-30T12:00:00Z');
+  const pending = (days) => {
+    const data = sample();
+    data.metrics.rebootRequired = days !== null;
+    data.metrics.rebootRequiredSince = days === null ? null : NOW - days * 86400000;
+    return data;
+  };
+  const evaluate = (data, rebootDays = 3) =>
+    evaluateBreaches('Prod', data, THRESHOLDS, { now: NOW, rebootDays });
+
+  test('breaches only once the wait reaches the limit', () => {
+    assert.deepStrictEqual(evaluate(pending(2.9)), []);
+    const [breach] = evaluate(pending(6.2));
+    assert.strictEqual(breach.type, 'reboot');
+    assert.strictEqual(breach.severity, 'warning');
+    assert.strictEqual(breach.value, 6);
+    assert.ok(breach.message.includes('6 day'));
+  });
+
+  test('stays quiet without a pending reboot, without a date, or when disabled', () => {
+    assert.deepStrictEqual(evaluate(pending(null)), []);
+    const undated = pending(6);
+    undated.metrics.rebootRequiredSince = null;
+    assert.deepStrictEqual(evaluate(undated), []);
+    assert.deepStrictEqual(evaluate(pending(6), 0), []);
+  });
+
+  test('an outage does not close and reopen the alert; a reboot closes it', () => {
+    const store = fakeStore();
+    const engine = createAlertEngine({ store, thresholds: THRESHOLDS, samplesToOpen: 2, samplesToResolve: 2 });
+    const old = pending(0);
+    old.metrics.rebootRequiredSince = Date.now() - 10 * 86400000;
+    engine.processServerSample('prod', 'Prod', old);
+    engine.processServerSample('prod', 'Prod', old);
+    const alert = store.getOpenAlert('prod', 'reboot');
+    assert.ok(alert);
+
+    for (let i = 0; i < 5; i++) engine.processServerSample('prod', 'Prod', sample({ offline: true }));
+    engine.processServerSample('prod', 'Prod', old);
+    assert.strictEqual(store.getOpenAlert('prod', 'reboot').id, alert.id);
+
+    engine.processServerSample('prod', 'Prod', pending(null));
+    engine.processServerSample('prod', 'Prod', pending(null));
+    assert.strictEqual(store.getOpenAlert('prod', 'reboot'), undefined);
+  });
+});
+
 describe('alertEngine hysteresis', () => {
   test('does not open on a single breaching sample', () => {
     const store = fakeStore();
